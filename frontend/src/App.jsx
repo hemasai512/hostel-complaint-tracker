@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./App.css";
+import Login from "./Login";
 
 const API = (import.meta.env.VITE_API_URL || "http://localhost:8080") + "/api/complaints";
 
@@ -17,6 +18,7 @@ function App() {
   const [editingId, setEditingId] = useState(null);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
+  const [user, setUser] = useState(null);
 
   // READ: get all complaints from the backend
   const loadComplaints = async () => {
@@ -29,9 +31,9 @@ function App() {
     }
   };
 
-  useEffect(() => {
-    loadComplaints();
-  }, []);
+    useEffect(() => {
+    if (user) loadComplaints();
+  }, [user]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -109,6 +111,10 @@ function App() {
     setMessage("Complaint deleted.");
     loadComplaints();
   };
+
+    if (!user) {
+    return <Login onLogin={setUser} />;
+  }
 
   return (
     <div className="container">
