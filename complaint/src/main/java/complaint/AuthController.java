@@ -87,7 +87,10 @@ public class AuthController {
         }
 
         User user = found.get();
-        return ResponseEntity.ok(Map.of("id", user.getId(), "name", user.getName()));
+        return ResponseEntity.ok(Map.of(
+                "id", user.getId(),
+                "name", user.getName(),
+                "role", user.getRole()));
     }
 
 }
