@@ -2,7 +2,7 @@ import { useState } from "react";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
-function Login({ onLogin }) {
+function Login({ onLogin, skipIntro }) {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({
     name: "",
@@ -13,6 +13,7 @@ function Login({ onLogin }) {
   });
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+  const [started, setStarted] = useState(!!skipIntro);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -61,9 +62,31 @@ function Login({ onLogin }) {
     }
   };
 
+    if (!started) {
+    return (
+      <div className="container login-wrap">
+        <h1>Hostel Complaint Tracker</h1>
+        <p className="tagline">Report hostel problems and track them until they are resolved.</p>
+
+        <div className="steps">
+          <div className="step"><b>1</b><span>Log in</span></div>
+          <div className="step"><b>2</b><span>Submit a complaint</span></div>
+          <div className="step"><b>3</b><span>Track the status</span></div>
+        </div>
+
+        <div className="center-btn">
+          <button type="button" className="primary big" onClick={() => setStarted(true)}>
+            Get Started
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="container">
+    <div className="container login-wrap">
       <h1>Hostel Complaint Tracker</h1>
+      <p className="tagline">Report hostel problems and track them until they are resolved.</p>
 
       <form className="card" onSubmit={handleSubmit}>
         <h2>{mode === "login" ? "Login" : "Sign Up"}</h2>

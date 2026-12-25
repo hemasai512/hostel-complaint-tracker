@@ -13,12 +13,23 @@ const emptyForm = {
 };
 
 function App() {
+  const badgeClass = (status) =>
+  status === "Resolved"
+    ? "badge-resolved"
+    : status === "In Progress"
+    ? "badge-progress"
+    : "badge-pending";
   const [complaints, setComplaints] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [user, setUser] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [loggedOut, setLoggedOut] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filterStatus, setFilterStatus] = useState("All");
+  const [filterCategory, setFilterCategory] = useState("All");
 
   // READ: get all complaints from the backend
   const loadComplaints = async () => {
@@ -34,6 +45,12 @@ function App() {
     useEffect(() => {
     if (user) loadComplaints();
   }, [user]);
+
+    useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -112,13 +129,77 @@ function App() {
     loadComplaints();
   };
 
+    const handleLogout = () => {
+    setUser(null);
+    setComplaints([]);
+    setMessage("");
+    setForm(emptyForm);
+    setEditingId(null);
+    setMenuOpen(false);
+    setLoggedOut(true);
+  };
+
     if (!user) {
-    return <Login onLogin={setUser} />;
+      return <Login onLogin={setUser} skipIntro={loggedOut} />;
   }
+
+  const total = complaints.length;
+  const pendingCount = complaints.filter((c) => c.status === "Pending").length;
+  const progressCount = complaints.filter((c) => c.status === "In Progress").length;
+  const resolvedCount = complaints.filter((c) => c.status === "Resolved").length;
+
+  const filtered = complaints.filter((c) => {
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (c.studentName || "").toLowerCase().includes(q) ||
+      String(c.roomNumber || "").toLowerCase().includes(q);
+    const matchesStatus = filterStatus === "All" || c.status === filterStatus;
+    const matchesCategory = filterCategory === "All" || c.category === filterCategory;
+    return matchesSearch && matchesStatus && matchesCategory;
+  });
 
   return (
     <div className="container">
-      <h1>Hostel Complaint Tracker</h1>
+              <div className="topbar">
+        <h1>Hostel Complaint Tracker</h1>
+        <div className="profile">
+          <button
+            className="avatar"
+            onClick={() => setMenuOpen(!menuOpen)}
+            title="Profile"
+          >
+            {user.name ? user.name.charAt(0).toUpperCase() : "U"}
+          </button>
+          {menuOpen && (
+            <>
+              <div className="menu-backdrop" onClick={() => setMenuOpen(false)}></div>
+              <div className="menu">
+                <div className="menu-name">{user.name}</div>
+                <button onClick={handleLogout}>Logout</button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+            <div className="stats">
+        <div className="stat">
+          <div className="num">{total}</div>
+          <div className="label">Total</div>
+        </div>
+        <div className="stat pending">
+          <div className="num">{pendingCount}</div>
+          <div className="label">Pending</div>
+        </div>
+        <div className="stat progress">
+          <div className="num">{progressCount}</div>
+          <div className="label">In Progress</div>
+        </div>
+        <div className="stat resolved">
+          <div className="num">{resolvedCount}</div>
+          <div className="label">Resolved</div>
+        </div>
+      </div>
 
       <form className="card" onSubmit={handleSubmit}>
         <h2>{editingId ? "Edit Complaint" : "New Complaint"}</h2>
@@ -172,6 +253,30 @@ function App() {
 
       <div className="card">
         <h2>All Complaints</h2>
+                <div className="toolbar">
+          <input
+            placeholder="Search by student name or room"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+            <option value="All">All statuses</option>
+            <option>Pending</option>
+            <option>In Progress</option>
+            <option>Resolved</option>
+          </select>
+          <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)}>
+            <option value="All">All categories</option>
+            <option>Water</option>
+            <option>Electricity</option>
+            <option>Wi-Fi</option>
+            <option>Cleaning</option>
+            <option>Other</option>
+          </select>
+        </div>
+        {complaints.length > 0 && filtered.length === 0 && (
+          <p className="muted">No matching complaints.</p>
+        )}
         {complaints.length === 0 ? (
           <p>No complaints yet.</p>
         ) : (
@@ -189,7 +294,7 @@ function App() {
                 </tr>
               </thead>
               <tbody>
-                {complaints.map((c) => (
+              {filtered.map((c) => (
                   <tr key={c.id}>
                     <td>{c.id}</td>
                     <td>{c.studentName}</td>
@@ -197,6 +302,8 @@ function App() {
                     <td>{c.category}</td>
                     <td>{c.description}</td>
                     <td>
+                      <span className={`badge ${badgeClass(c.status)}`}>{c.status}</span>
+                      <br />
                       <select
                         value={c.status}
                         onChange={(e) => handleStatusChange(c, e.target.value)}
