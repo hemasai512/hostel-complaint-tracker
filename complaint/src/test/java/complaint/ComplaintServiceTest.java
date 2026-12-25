@@ -14,7 +14,10 @@ import static org.mockito.Mockito.when;
 class ComplaintServiceTest {
 
     private final ComplaintRepository repository = mock(ComplaintRepository.class);
-    private final ComplaintService service = new ComplaintService(repository);
+    private final ComplaintTrackingRepository trackingRepository = mock(ComplaintTrackingRepository.class);
+    private final UserRepository userRepository = mock(UserRepository.class);
+    private final ComplaintService service =
+            new ComplaintService(repository, trackingRepository, userRepository);
 
     @Test
     void createTrimsRequiredTextAndSetsPendingStatus() {
@@ -34,6 +37,17 @@ class ComplaintServiceTest {
         assertEquals("Leaking tap", saved.getDescription());
         assertEquals("Pending", saved.getStatus());
         verify(repository).save(saved);
+    }
+
+    @Test
+    void createSavesFirstTrackingRow() {
+        Complaint complaint = validComplaint();
+
+        when(repository.save(any(Complaint.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.create(complaint);
+
+        verify(trackingRepository).save(any(ComplaintTracking.class));
     }
 
     @Test
@@ -63,6 +77,15 @@ class ComplaintServiceTest {
         assertEquals("202", saved.getRoomNumber());
         assertEquals("Electrical", saved.getCategory());
         assertEquals("Light not working", saved.getDescription());
+    }
+
+    @Test
+    void assignRejectsNonAdmin() {
+        User student = new User();
+        student.setRole("STUDENT");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(student));
+
+        assertThrows(ForbiddenException.class, () -> service.assign(7L, 2L, "Plumbing Staff"));
     }
 
     private Complaint validComplaint() {
