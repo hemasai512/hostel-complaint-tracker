@@ -1,0 +1,26 @@
+.admin-page {
+  height: auto;
+  min-height: 100vh;
+}
+.admin-table {
+  min-height: 300px;
+}
+.action-box {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.action-box h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.action-box input,
+.action-box textarea {
+  margin-bottom: 10px;
+}
+.action-box button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

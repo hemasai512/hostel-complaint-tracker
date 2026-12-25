@@ -1,0 +1,361 @@
+.app-shell {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  min-height: 100vh;
+}
+.app-topbar {
+  margin-bottom: 12px;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topbar .hamburger {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-size: 1.3rem;
+  padding: 4px 12px;
+  line-height: 1.2;
+}
+.topbar .hamburger:hover {
+  background: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+/* ---------- Slide-in menu (hidden until the button is clicked) ---------- */
+.content {
+  width: 100%;
+  min-width: 0;
+}
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 270px;
+  background: #fff;
+  z-index: 40;
+  transform: translateX(-100%);
+  transition: transform 0.25s ease;
+  display: flex;
+  flex-direction: column;
+}
+.sb-open .sidebar {
+  transform: translateX(0);
+  box-shadow: 8px 0 30px rgba(15, 23, 42, 0.2);
+}
+.sb-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 30;
+}
+.sidebar-head {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+.sidebar-close {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  padding: 4px 8px;
+}
+.sidebar nav {
+  padding: 10px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-left: 4px solid transparent;
+  background: transparent;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 4px;
+  font-size: 0.97rem;
+  color: var(--text);
+}
+.nav-item:hover {
+  background: #f1f5f9;
+}
+.nav-item.active {
+  background: #eff6ff;
+  color: var(--primary);
+  font-weight: 700;
+  border-left-color: var(--primary);
+}
+.nav-label {
+  flex: 1;
+}
+.nav-count {
+  background: var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.nav-item.active .nav-count {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* ---------- Centered form (compact so it fits the page) ---------- */
+.form-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100vh - 110px);
+}
+.complaint-form {
+  width: 100%;
+  max-width: 1000px;
+  padding: 18px 24px;
+  margin-bottom: 0;
+}
+.complaint-form h2 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+}
+.complaint-form label {
+  margin: 10px 0 4px;
+  min-height: 1.4em;
+  white-space: nowrap;
+}
+.complaint-form input,
+.complaint-form select,
+.complaint-form textarea {
+  padding: 8px 10px;
+}
+.complaint-form textarea {
+  resize: none;
+}
+.complaint-form .field-hint {
+  margin: 2px 0 0;
+}
+.complaint-form .error {
+  margin: 3px 0 0;
+}
+.complaint-form .buttons {
+  margin-top: 16px;
+}
+.row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.img-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 90px;
+  margin-top: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+/* ---------- Complaint cards ---------- */
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.list-head h2 {
+  margin: 0;
+}
+.list-head input {
+  max-width: 280px;
+}
+.c-grid {
+  display: grid;
+  gap: 14px;
+}
+.c-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.c-card:hover {
+  border-color: var(--primary);
+}
+.c-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.c-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.c-id {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.c-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px 16px;
+  margin: 10px 0;
+  font-size: 0.9rem;
+}
+.c-meta .k {
+  display: block;
+  color: var(--muted);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.c-desc {
+  margin: 6px 0 12px;
+}
+.c-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.c-actions button {
+  padding: 6px 14px;
+}
+
+/* ---------- Notification ---------- */
+.toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 100;
+  padding: 12px 18px;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+  animation: fadeUp 0.3s ease both;
+}
+.toast.success {
+  background: var(--success);
+}
+.toast.error {
+  background: var(--danger);
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 600px) {
+  .app-shell {
+    padding: 10px;
+  }
+  .row-2 {
+    grid-template-columns: 1fr;
+  }
+  .complaint-form {
+    padding: 16px;
+  }
+  .toast {
+    left: 12px;
+    right: 12px;
+  }
+}
+.form-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+@media (max-width: 800px) {
+  .form-cols {
+    grid-template-columns: 1fr;
+  }
+  .form-wrap {
+    align-items: flex-start;
+    min-height: 0;
+  }
+}
+
+/* ---------- Form fills the screen below the top bar ---------- */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.app-body {
+  flex: 1;
+  display: flex;
+}
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.form-wrap {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+.complaint-form {
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px;
+}
+.complaint-form .form-cols {
+  flex: 1;
+  gap: 40px;
+}
+.complaint-form .form-cols > div {
+  display: flex;
+  flex-direction: column;
+}
+.complaint-form textarea {
+  flex: 1;
+  min-height: 120px;
+}
+.complaint-form .buttons {
+  margin-top: 20px;
+}
+
+@media (max-width: 800px) {
+  .complaint-form .form-cols {
+    gap: 0;
+  }
+  .complaint-form textarea {
+    flex: none;
+  }
+}
+
+/* ---------- Stacked fields, full-height description ---------- */
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.field-desc {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.field-desc textarea {
+  flex: 1;
+  min-height: 140px;
+}
+
+@media (max-width: 800px) {
+  .field-desc textarea {
+    flex: none;
+    min-height: 140px;
+  }
+}

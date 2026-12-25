@@ -26,6 +26,10 @@ public class AuthController {
         return s.isEmpty() ? null : s;
     }
 
+    private ResponseEntity<?> badRequest(String message) {
+        return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody Map<String, String> body) {
         String name = clean(body.get("name"));
@@ -34,19 +38,19 @@ public class AuthController {
         String password = body.get("password");
 
         if (name == null) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Name is required."));
+            return badRequest("Name is required.");
         }
         if (email == null && mobile == null) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Enter an email or a mobile number."));
+            return badRequest("Enter an email or a mobile number.");
         }
         if (email != null && !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Enter a valid email."));
+            return badRequest("Enter a valid email.");
         }
         if (mobile != null && !mobile.matches("^[0-9]{10}$")) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Mobile number must be 10 digits."));
+            return badRequest("Mobile number must be 10 digits.");
         }
         if (password == null || password.length() < 6) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Password must be at least 6 characters."));
+            return badRequest("Password must be at least 6 characters.");
         }
         if (email != null && userRepository.findByEmail(email).isPresent()) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "This email is already registered."));
@@ -71,7 +75,7 @@ public class AuthController {
         String password = body.get("password");
 
         if (identifier == null || password == null) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Enter your email or mobile number and password."));
+            return badRequest("Enter your email or mobile number and password.");
         }
 
         Optional<User> found = identifier.contains("@")
@@ -85,4 +89,5 @@ public class AuthController {
         User user = found.get();
         return ResponseEntity.ok(Map.of("id", user.getId(), "name", user.getName()));
     }
+
 }

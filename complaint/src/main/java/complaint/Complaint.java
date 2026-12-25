@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "complaints")
 public class Complaint {
@@ -11,6 +13,9 @@ public class Complaint {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Size(max = 100, message = "Title must be at most 100 characters")
+    private String title;
 
     @NotBlank(message = "Student name is required")
     @Size(max = 50, message = "Student name must be at most 50 characters")
@@ -29,10 +34,31 @@ public class Complaint {
 
     private String status = "Pending";
 
+    private Long userId;
+
+    private String assignedStaff;
+
+    @Size(max = 500, message = "Remarks must be at most 500 characters")
+    private String resolutionRemarks;
+
+    private Instant createdAt;
+    @Column(columnDefinition = "LONGTEXT")
+    private String imageData;
+
+    @PrePersist
+    public void onCreate() {
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
+    }
+
     public Complaint() {}
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
 
     public String getStudentName() { return studentName; }
     public void setStudentName(String studentName) { this.studentName = studentName; }
@@ -48,4 +74,18 @@ public class Complaint {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
+
+    public String getAssignedStaff() { return assignedStaff; }
+    public void setAssignedStaff(String assignedStaff) { this.assignedStaff = assignedStaff; }
+
+    public String getResolutionRemarks() { return resolutionRemarks; }
+    public void setResolutionRemarks(String resolutionRemarks) { this.resolutionRemarks = resolutionRemarks; }
+
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public String getImageData() { return imageData; }
+    public void setImageData(String imageData) { this.imageData = imageData; }
 }
