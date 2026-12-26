@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import "./Student.css";
 import Login from "./Login";
+import PasswordRecovery from "./PasswordRecovery";
 import Tracking from "./Tracking";
 import Admin from "./Admin";
 
@@ -65,6 +66,7 @@ function App() {
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [trackingFor, setTrackingFor] = useState(null);
+  const [authView, setAuthView] = useState("login");
 
   const showToast = (text, type = "success") => setToast({ text, type });
 
@@ -213,7 +215,25 @@ function App() {
   };
 
   if (!user) {
-    return <Login onLogin={handleLogin} skipIntro={loggedOut} />;
+    const resetToken = new URLSearchParams(window.location.hash.slice(1)).get("resetToken");
+    if (resetToken || authView === "forgot") {
+      return (
+        <PasswordRecovery
+          token={resetToken}
+          onBack={() => {
+            window.history.replaceState({}, "", window.location.pathname);
+            setAuthView("login");
+          }}
+        />
+      );
+    }
+    return (
+      <Login
+        onLogin={handleLogin}
+        onForgotPassword={() => setAuthView("forgot")}
+        skipIntro={loggedOut}
+      />
+    );
   }
 
   if (user.role === "ADMIN") {

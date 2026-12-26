@@ -401,6 +401,13 @@ table button {
   gap: 8px;
   margin-top: 16px;
 }
+.forgot-link {
+  display: block;
+  margin: 6px 0 0 auto;
+}
+.recovery-card form {
+  margin-top: 12px;
+}
 .link-btn {
   background: none;
   border: none;
