@@ -88,6 +88,16 @@ class ComplaintServiceTest {
         assertThrows(ForbiddenException.class, () -> service.assign(7L, 2L, "Plumbing Staff"));
     }
 
+    @Test
+    void assignRejectsAdminRoleForNonAdminEmail() {
+        User otherAdmin = new User();
+        otherAdmin.setEmail("someone@example.com");
+        otherAdmin.setRole("ADMIN");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(otherAdmin));
+
+        assertThrows(ForbiddenException.class, () -> service.assign(7L, 2L, "Plumbing Staff"));
+    }
+
     private Complaint validComplaint() {
         Complaint complaint = new Complaint();
         complaint.setStudentName("Student");

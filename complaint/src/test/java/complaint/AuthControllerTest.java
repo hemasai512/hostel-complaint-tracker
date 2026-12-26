@@ -20,16 +20,35 @@ class AuthControllerTest {
         User admin = new User();
         admin.setId(7L);
         admin.setName("Admin");
-        admin.setEmail("admin@example.com");
+        admin.setEmail("admin@hostel.com");
         admin.setRole("ADMIN");
         admin.setPassword(new BCryptPasswordEncoder().encode("secret"));
-        when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.of(admin));
+        when(userRepository.findByEmail("admin@hostel.com")).thenReturn(Optional.of(admin));
 
         AuthController controller = new AuthController(userRepository);
         ResponseEntity<?> response = controller.login(
-                Map.of("identifier", "admin@example.com", "password", "secret"));
+                Map.of("identifier", "admin@hostel.com", "password", "secret"));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("ADMIN", ((Map<?, ?>) response.getBody()).get("role"));
+    }
+
+    @Test
+    void loginDoesNotGrantAdminRoleToOtherAdminFlaggedAccounts() {
+        UserRepository userRepository = mock(UserRepository.class);
+        User user = new User();
+        user.setId(8L);
+        user.setName("Other Admin");
+        user.setEmail("someone@example.com");
+        user.setRole("ADMIN");
+        user.setPassword(new BCryptPasswordEncoder().encode("secret"));
+        when(userRepository.findByEmail("someone@example.com")).thenReturn(Optional.of(user));
+
+        AuthController controller = new AuthController(userRepository);
+        ResponseEntity<?> response = controller.login(
+                Map.of("identifier", "someone@example.com", "password", "secret"));
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("STUDENT", ((Map<?, ?>) response.getBody()).get("role"));
     }
 }

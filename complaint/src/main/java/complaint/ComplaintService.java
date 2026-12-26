@@ -149,7 +149,7 @@ public class ComplaintService {
     public List<ComplaintTracking> getTracking(Long id, Long userId) {
         Complaint c = getById(id);
         User u = (userId == null) ? null : userRepository.findById(userId).orElse(null);
-        boolean isAdmin = u != null && "ADMIN".equals(u.getRole());
+        boolean isAdmin = u != null && u.isAdmin();
         boolean isOwner = userId != null && userId.equals(c.getUserId());
         if (!isAdmin && !isOwner) {
             throw new ForbiddenException("You cannot view this complaint's tracking.");
@@ -161,7 +161,7 @@ public class ComplaintService {
 
     private User requireAdmin(Long adminId) {
         User u = (adminId == null) ? null : userRepository.findById(adminId).orElse(null);
-        if (u == null || !"ADMIN".equals(u.getRole())) {
+        if (u == null || !u.isAdmin()) {
             throw new ForbiddenException("Only an admin can do this.");
         }
         return u;

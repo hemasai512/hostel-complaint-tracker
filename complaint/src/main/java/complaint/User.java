@@ -6,6 +6,8 @@ import jakarta.persistence.*;
 @Table(name = "users")
 public class User {
 
+    private static final String ADMIN_EMAIL = "admin@hostel.com";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -37,4 +39,8 @@ public class User {
     public void setPassword(String password) { this.password = password; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+
+    public boolean isAdmin() {
+        return "ADMIN".equals(role) && ADMIN_EMAIL.equalsIgnoreCase(email);
+    }
 }
