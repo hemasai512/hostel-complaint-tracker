@@ -31,7 +31,7 @@ const EyeIcon = ({ open }) =>
     </svg>
   );
 
-function Login({ onLogin, onForgotPassword, skipIntro }) {
+function Login({ onLogin, skipIntro }) {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({
     name: "",
@@ -218,16 +218,6 @@ function Login({ onLogin, onForgotPassword, skipIntro }) {
               </div>
             </>
           ) : null}
-
-          {mode === "login" && (
-            <button
-              type="button"
-              className="link-btn forgot-link"
-              onClick={onForgotPassword}
-            >
-              Forgot password?
-            </button>
-          )}
 
           {mode === "signup" && form.password && (
             <div className="strength">
