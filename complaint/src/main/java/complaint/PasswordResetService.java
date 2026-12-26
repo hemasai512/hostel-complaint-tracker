@@ -3,12 +3,13 @@ package complaint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -17,6 +18,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -28,20 +30,27 @@ public class PasswordResetService {
 
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository tokenRepository;
-    private final JavaMailSender mailSender;
+    private final RestClient resendClient;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final String resendApiKey;
     private final String frontendUrl;
     private final String mailFrom;
 
     public PasswordResetService(
             UserRepository userRepository,
             PasswordResetTokenRepository tokenRepository,
-            JavaMailSender mailSender,
+            RestClient.Builder restClientBuilder,
+            @Value("${app.password-reset.resend-api-key:}") String resendApiKey,
             @Value("${app.password-reset.frontend-url}") String frontendUrl,
             @Value("${app.mail.from:}") String mailFrom) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
-        this.mailSender = mailSender;
+        this.resendApiKey = resendApiKey;
+        this.resendClient = restClientBuilder
+                .baseUrl("https://api.resend.com")
+                .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + resendApiKey)
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .build();
         this.frontendUrl = frontendUrl;
         this.mailFrom = mailFrom;
     }
@@ -66,18 +75,25 @@ public class PasswordResetService {
         resetToken.setExpiresAt(Instant.now().plus(TOKEN_LIFETIME_MINUTES, ChronoUnit.MINUTES));
         tokenRepository.save(resetToken);
 
-        String resetUrl = frontendUrl.replaceAll("/+$", "") + "/#resetToken=" + rawToken;
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(user.getEmail());
-        if (mailFrom != null && !mailFrom.isBlank()) {
-            message.setFrom(mailFrom);
+        if (resendApiKey == null || resendApiKey.isBlank() || mailFrom == null || mailFrom.isBlank()) {
+            log.warn("Password reset email delivery is not configured (missing Resend API key or sender).");
+            throw new EmailDeliveryException();
         }
-        message.setSubject("Reset your Hostel Complaint Tracker password");
-        message.setText("A password reset was requested for your account. Use this link within 15 minutes:\n\n"
-                + resetUrl + "\n\nIf you did not request this, you can ignore this email.");
+
+        String resetUrl = frontendUrl.replaceAll("/+$", "") + "/#resetToken=" + rawToken;
         try {
-            mailSender.send(message);
-        } catch (MailException ex) {
+            resendClient.post()
+                    .uri("/emails")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(new ResendEmail(
+                            mailFrom,
+                            List.of(user.getEmail()),
+                            "Reset your Hostel Complaint Tracker password",
+                            "A password reset was requested for your account. Use this link within 15 minutes:\n\n"
+                                    + resetUrl + "\n\nIf you did not request this, you can ignore this email."))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException ex) {
             log.warn("Password reset email delivery failed: {}", ex.getClass().getSimpleName());
             throw new EmailDeliveryException();
         }
@@ -142,4 +158,6 @@ public class PasswordResetService {
 
     public static final class EmailDeliveryException extends RuntimeException {
     }
+
+    private record ResendEmail(String from, List<String> to, String subject, String text) { }
 }

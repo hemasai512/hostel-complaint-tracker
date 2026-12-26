@@ -6,9 +6,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.MailSendException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.mock.http.client.MockClientHttpRequest;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.nio.charset.StandardCharsets;
@@ -16,12 +19,16 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+import static org.hamcrest.Matchers.containsString;
 
 @ExtendWith(MockitoExtension.class)
 class PasswordResetServiceTest {
@@ -32,15 +39,15 @@ class PasswordResetServiceTest {
     @Mock
     private PasswordResetTokenRepository tokenRepository;
 
-    @Mock
-    private JavaMailSender mailSender;
-
+    private MockRestServiceServer resendServer;
     private PasswordResetService service;
 
     @BeforeEach
     void setUp() {
+        RestClient.Builder clientBuilder = RestClient.builder();
+        resendServer = MockRestServiceServer.bindTo(clientBuilder).build();
         service = new PasswordResetService(
-                userRepository, tokenRepository, mailSender,
+                userRepository, tokenRepository, clientBuilder, "re_test_api_key",
                 "https://hostel.example", "no-reply@hostel.example");
     }
 
@@ -51,18 +58,28 @@ class PasswordResetServiceTest {
         when(tokenRepository.save(any(PasswordResetToken.class)))
                 .thenAnswer(invocation -> invocation.<PasswordResetToken>getArgument(0));
         ArgumentCaptor<PasswordResetToken> tokenCaptor = ArgumentCaptor.forClass(PasswordResetToken.class);
-        ArgumentCaptor<SimpleMailMessage> messageCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        AtomicReference<String> sentBody = new AtomicReference<>();
+        resendServer.expect(requestTo("https://api.resend.com/emails"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer re_test_api_key"))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.from").value("no-reply@hostel.example"))
+                .andExpect(jsonPath("$.to[0]").value("student@example.com"))
+                .andExpect(jsonPath("$.subject").value("Reset your Hostel Complaint Tracker password"))
+                .andExpect(jsonPath("$.text", containsString("https://hostel.example/#resetToken=")))
+                .andExpect(request -> sentBody.set(
+                        ((MockClientHttpRequest) request).getBodyAsString(StandardCharsets.UTF_8)))
+                .andRespond(withSuccess("{\"id\":\"email-id\"}", MediaType.APPLICATION_JSON));
 
         Instant before = Instant.now();
         service.requestReset(" Student@Example.com ");
         Instant after = Instant.now();
 
         verify(tokenRepository).save(tokenCaptor.capture());
-        verify(mailSender).send(messageCaptor.capture());
+        resendServer.verify();
         PasswordResetToken savedToken = tokenCaptor.getValue();
-        String emailBody = messageCaptor.getValue().getText();
-        Matcher link = Pattern.compile("https://hostel\\.example/#resetToken=([A-Za-z0-9_-]{43})")
-                .matcher(emailBody);
+        Matcher link = Pattern.compile(
+                "https://hostel\\.example/#resetToken=([A-Za-z0-9_-]{43})").matcher(sentBody.get());
         assertTrue(link.find());
         String rawToken = link.group(1);
         assertEquals(64, savedToken.getTokenHash().length());
@@ -71,7 +88,6 @@ class PasswordResetServiceTest {
         assertEquals(user, savedToken.getUser());
         assertFalse(savedToken.getExpiresAt().isBefore(before.plusSeconds(15 * 60)));
         assertFalse(savedToken.getExpiresAt().isAfter(after.plusSeconds(15 * 60)));
-        assertEquals("no-reply@hostel.example", messageCaptor.getValue().getFrom());
     }
 
     @Test
@@ -80,19 +96,22 @@ class PasswordResetServiceTest {
 
         service.requestReset("nobody@example.com");
 
-        verifyNoInteractions(tokenRepository, mailSender);
+        verifyNoInteractions(tokenRepository);
+        resendServer.verify();
     }
 
     @Test
-    void smtpFailureIsReportedInsteadOfReportedAsSuccess() {
+    void resendFailureIsReportedInsteadOfReportedAsSuccess() {
         User user = user(8L, "student@example.com");
         when(userRepository.findByEmailIgnoreCase("student@example.com")).thenReturn(Optional.of(user));
         when(tokenRepository.save(any(PasswordResetToken.class)))
                 .thenAnswer(invocation -> invocation.<PasswordResetToken>getArgument(0));
-        doThrow(new MailSendException("SMTP unavailable")).when(mailSender).send(any(SimpleMailMessage.class));
+        resendServer.expect(requestTo("https://api.resend.com/emails"))
+                .andRespond(withServerError());
 
         assertThrows(PasswordResetService.EmailDeliveryException.class,
                 () -> service.requestReset("student@example.com"));
+        resendServer.verify();
     }
 
     @Test
