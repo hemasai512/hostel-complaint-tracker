@@ -489,6 +489,7 @@ function App() {
     "In Progress": "In Progress",
     Resolved: "Resolved",
   }[activeSection];
+  const showTrackActions = view === "myComplaints" || view === "tracking";
   const showComplaintFilters =
     view === "myComplaints" || (view === "list" && activeSection === "All Complaints");
   const filtered = complaints.filter((c) => {
@@ -557,7 +558,7 @@ function App() {
       )}
 
       {view === "tracking" && (
-        <p className="tracking-hint">Select one of your complaints to view its status timeline.</p>
+        <p className="tracking-hint">Choose Track beside a complaint to view its status timeline.</p>
       )}
 
       {complaintsLoading ? (
@@ -583,6 +584,7 @@ function App() {
             <thead>
               <tr>
                 <th>ID</th>
+                {showTrackActions && <th>Action</th>}
                 <th>Student</th>
                 <th>Room</th>
                 <th>Category</th>
@@ -592,33 +594,20 @@ function App() {
             </thead>
             <tbody>
               {filtered.map((complaint) => (
-                <tr
-                  key={complaint.id}
-                  className={view === "tracking" ? "track-row" : undefined}
-                  onClick={
-                    view === "tracking"
-                      ? () => setTrackingComplaint(complaint)
-                      : undefined
-                  }
-                  onKeyDown={
-                    view === "tracking"
-                      ? (event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            setTrackingComplaint(complaint);
-                          }
-                        }
-                      : undefined
-                  }
-                  tabIndex={view === "tracking" ? 0 : undefined}
-                  aria-label={
-                    view === "tracking"
-                      ? `View tracking for complaint ${complaint.id}`
-                      : undefined
-                  }
-                  role={view === "tracking" ? "button" : undefined}
-                >
+                <tr key={complaint.id}>
                   <td>{complaint.id}</td>
+                  {showTrackActions && (
+                    <td>
+                      <button
+                        type="button"
+                        className="primary track-action"
+                        onClick={() => setTrackingComplaint(complaint)}
+                        aria-label={`Track complaint ${complaint.id}`}
+                      >
+                        Track
+                      </button>
+                    </td>
+                  )}
                   <td>{complaint.studentName}</td>
                   <td>{complaint.roomNumber}</td>
                   <td>{complaint.category}</td>

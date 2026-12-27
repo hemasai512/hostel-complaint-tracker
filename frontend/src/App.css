@@ -375,6 +375,10 @@ table button {
   margin-right: 6px;
 }
 
+.track-action {
+  white-space: nowrap;
+}
+
 .badge {
   display: inline-block;
   padding: 4px 10px;
@@ -1061,14 +1065,6 @@ table button {
   width: 100%;
   max-width: none;
   flex: 1;
-}
-
-.track-row { cursor: pointer; }
-
-.track-row:hover,
-.track-row:focus {
-  background: #f0fdfa;
-  outline: none;
 }
 
 .tracking-hint {
