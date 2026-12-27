@@ -1007,7 +1007,7 @@ table button {
 
 .home-page-title {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1440px;
   margin: 0 auto 10px;
   color: var(--text);
   font-size: 1.4rem;
@@ -1016,9 +1016,40 @@ table button {
 
 .home-page .form-card {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1440px;
   min-width: 0;
   margin: 0 auto;
+}
+
+@media (min-width: 641px) and (min-height: 680px) {
+  .home-page {
+    justify-content: flex-start;
+  }
+
+  .home-page .form-card {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .home-page .form-fields {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .home-page .description-field {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .home-page .description-field textarea {
+    flex: 1 1 auto;
+  }
 }
 
 .complaints-page {

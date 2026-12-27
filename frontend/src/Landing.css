@@ -1,0 +1,205 @@
+/* Landing page: two full-screen slides inside one scroll area */
+body:has(.ld-page) {
+  overflow: hidden;
+}
+
+.ld-page {
+  --ld-nav-height: 64px;
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y proximity;
+  background: #f0fdfa;
+}
+
+.ld-slide {
+  box-sizing: border-box;
+  min-height: calc(100vh - var(--ld-nav-height));
+  min-height: calc(100dvh - var(--ld-nav-height));
+  scroll-snap-align: start;
+  scroll-margin-top: var(--ld-nav-height);
+}
+
+.ld-page button:focus-visible {
+  outline: 3px solid rgba(15, 118, 110, 0.4);
+  outline-offset: 2px;
+}
+
+/* ---------- Slide 1: welcome (title, description, link only) ---------- */
+.ld-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px clamp(20px, 6vw, 80px);
+  color: #fff;
+  background: linear-gradient(160deg, var(--primary-dark, #115e59) 0%, #0b3f3b 100%);
+}
+
+.ld-title {
+  margin: 0 0 20px;
+  max-width: 16ch;
+  font-size: clamp(2.6rem, 7vw, 4.9rem);
+  line-height: 1.06;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  animation: ld-rise 0.8s ease backwards;
+}
+
+.ld-desc {
+  margin: 0 0 clamp(24px, 4vh, 40px);
+  max-width: 40ch;
+  font-size: clamp(1.05rem, 2vw, 1.4rem);
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.9);
+  animation: ld-rise 0.8s ease 0.2s backwards;
+}
+
+.ld-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  border: none;
+  background: none;
+  color: #fff;
+  font-size: clamp(1rem, 1.6vw, 1.15rem);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
+  animation: ld-rise 0.8s ease 0.4s backwards;
+}
+
+.ld-more:hover {
+  background: none;
+  text-decoration-thickness: 2px;
+}
+
+.ld-welcome button:focus-visible {
+  outline-color: #fff;
+}
+
+.ld-arrow {
+  display: inline-block;
+  animation: ld-bounce 1.6s ease-in-out infinite;
+}
+
+/* ---------- Slide 2: How It Works ---------- */
+.ld-how {
+  display: flex;
+  flex-direction: column;
+  background: #f0fdfa;
+}
+
+.ld-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--ld-nav-height);
+  padding: 12px clamp(14px, 4vw, 48px);
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+
+.ld-brand {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.ld-brand:hover {
+  background: none;
+}
+
+.ld-brand-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ld-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ld-actions button {
+  padding: 9px 18px;
+  font-weight: 600;
+}
+
+.ld-actions .ld-up {
+  border: none;
+  background: none;
+  color: var(--primary);
+  padding: 9px 8px;
+}
+
+.ld-actions .ld-up:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.ld-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: clamp(24px, 5vh, 56px) clamp(16px, 4vw, 48px);
+}
+
+@keyframes ld-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes ld-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@media (max-width: 600px) {
+  .ld-actions .ld-up {
+    display: none;
+  }
+  .ld-actions button {
+    padding: 8px 12px;
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .ld-brand-name {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-title,
+  .ld-desc,
+  .ld-more,
+  .ld-arrow {
+    animation: none;
+  }
+}

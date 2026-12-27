@@ -9,9 +9,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/complaints")
-@CrossOrigin(
-        origins = {"http://localhost:5173", "http://localhost:3000", "${FRONTEND_URL:http://localhost:5173}"},
-        allowCredentials = "true")
 public class ComplaintController {
 
     // What the admin sends when assigning / updating / resolving
