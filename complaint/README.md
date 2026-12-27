@@ -1,8 +1,8 @@
 ## Deployment
 
-The Render service hosts the API, not the React page. Its `/` endpoint reports API health. A global CORS filter covers all `/api/**` routes, allowing localhost development origins and the exact production origin configured in `FRONTEND_URL`. Set `FRONTEND_URL` on Render to the public Vercel origin (for example, `https://your-project.vercel.app`) so browsers can call the API. The frontend's `../frontend/.env.production` points its production build to this Render service.
+The Render service hosts the API, not the React page. Its `/` endpoint reports API health. Production frontend requests use Vercel's same-origin `/api/*` rewrite to proxy to Render, keeping session cookies first-party. `FRONTEND_URL` should still match the public Vercel origin for CORS. The frontend's `../frontend/vercel.json` contains the API rewrite.
 
-Set `VITE_API_URL` in Vercel to the Render API origin (without a trailing `/api`); the checked-in `../frontend/.env.production` already specifies the current Render host.
+Do not set `VITE_API_URL` in Vercel; production uses the same-origin `/api` rewrite. Local development defaults to `http://localhost:8080`.
 
 Only the account with email `admin@hostel.com` and database role `ADMIN` can access admin features. Other accounts remain students even if their database role is set to `ADMIN`.
 

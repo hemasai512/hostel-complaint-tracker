@@ -6,7 +6,9 @@ import LoadingIndicator from "./Loading";
 import Tracking from "./Tracking";
 import { fetchWithTimeout } from "./fetchWithTimeout";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
+const API_BASE = import.meta.env.PROD
+  ? ""
+  : import.meta.env.VITE_API_URL || "http://localhost:8080";
 const API = API_BASE + "/api/complaints";
 const AUTH_API = API_BASE + "/api/auth";
 

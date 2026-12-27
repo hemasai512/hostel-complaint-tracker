@@ -4,7 +4,9 @@ import { fetchWithTimeout } from "./fetchWithTimeout";
 import "./Auth.css";
 import "./Landing.css";
 
-const BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
+const BASE = import.meta.env.PROD
+  ? ""
+  : import.meta.env.VITE_API_URL || "http://localhost:8080";
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const INDIAN_MOBILE_PATTERN = /^[6-9][0-9]{9}$/;
 const TEN_DIGITS_PATTERN = /^[0-9]{10}$/;

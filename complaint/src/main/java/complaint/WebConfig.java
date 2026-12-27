@@ -36,6 +36,7 @@ public class WebConfig implements WebMvcConfigurer {
         cors.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
         cors.setAllowedOrigins(List.of(
                 frontendOrigin,
+                "https://hostel-complaint-tracker-seven.vercel.app",
                 "https://frontend-xi-five-80.vercel.app",
                 "https://frontend-hcl-tech1.vercel.app"));
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

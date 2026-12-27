@@ -7,7 +7,7 @@ services:
     healthCheckPath: /health/database
     envVars:
       - key: FRONTEND_URL
-        value: https://frontend-xi-five-80.vercel.app
+        value: https://hostel-complaint-tracker-seven.vercel.app
       - key: SESSION_COOKIE_SECURE
         value: "true"
       - key: SESSION_COOKIE_SAME_SITE
