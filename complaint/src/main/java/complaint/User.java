@@ -22,6 +22,8 @@ public class User {
 
     private String password;
     private String role = "STUDENT";
+    @Column(name = "account_status", nullable = false, length = 20, columnDefinition = "varchar(20) default 'ACTIVE'")
+    private String accountStatus = "ACTIVE";
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -39,6 +41,15 @@ public class User {
     public void setPassword(String password) { this.password = password; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+    public String getAccountStatus() { return accountStatus; }
+    public void setAccountStatus(String accountStatus) { this.accountStatus = accountStatus; }
+
+    @PrePersist
+    private void initializeAccountStatus() {
+        if (accountStatus == null || accountStatus.isBlank()) {
+            accountStatus = "ACTIVE";
+        }
+    }
 
     public boolean isAdmin() {
         return "ADMIN".equals(role) && ADMIN_EMAIL.equalsIgnoreCase(email);

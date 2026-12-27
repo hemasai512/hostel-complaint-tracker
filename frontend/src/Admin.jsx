@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Tracking from "./Tracking";
+import LoadingIndicator from "./Loading";
+import { fetchWithTimeout } from "./fetchWithTimeout";
 import "./Tracking.css";
 import "./Admin.css";
 
@@ -19,9 +21,11 @@ const badgeClass = (status) =>
     ? "badge-progress"
     : "badge-pending";
 
-function ManageModal({ complaint, api, adminId, onClose, onChanged, onViewTimeline }) {
+function ManageModal({ complaint, api, adminId, onClose, onChanged, onViewTimeline, onSessionExpired }) {
   const [c, setC] = useState(complaint);
   const [rows, setRows] = useState([]);
+  const [rowsLoading, setRowsLoading] = useState(true);
+  const [rowsError, setRowsError] = useState("");
   const [staff, setStaff] = useState(
     complaint.assignedStaff || STAFF_BY_CATEGORY[complaint.category] || ""
   );
@@ -31,36 +35,62 @@ function ManageModal({ complaint, api, adminId, onClose, onChanged, onViewTimeli
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadRows = async () => {
+  const loadRows = useCallback(async () => {
     try {
-      const res = await fetch(`${api}/${c.id}/tracking?userId=${adminId}`);
-      if (res.ok) setRows(await res.json());
+      const res = await fetchWithTimeout(`${api}/${c.id}/tracking?userId=${adminId}`, {
+        credentials: "include",
+      });
+      if (res.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      if (!res.ok) {
+        setRowsError("Could not load complaint tracking information.");
+        return;
+      }
+      setRows(await res.json());
     } catch {
-      /* ignore: the buttons below will show an error if the server is down */
+      setRowsError("Cannot connect to the server. Please check your connection and retry.");
+    } finally {
+      setRowsLoading(false);
     }
-  };
+  }, [api, c.id, adminId, onSessionExpired]);
 
   useEffect(() => {
-    loadRows();
-  }, []);
+    const timer = window.setTimeout(() => void loadRows(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadRows]);
+
+  const retryRows = () => {
+    setRowsError("");
+    setRowsLoading(true);
+    void loadRows();
+  };
 
   const act = async (path, body, doneText) => {
     setBusy(true);
     setError("");
     setSuccess("");
     try {
-      const res = await fetch(`${api}/${c.id}/${path}`, {
+      const res = await fetchWithTimeout(`${api}/${c.id}/${path}`, {
         method: "PUT",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ adminId, ...body }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        onSessionExpired();
+        return;
+      }
       if (!res.ok) {
-        setError(data.error || "Something went wrong.");
+        setError(data.message || data.error || "Something went wrong.");
         return;
       }
       setC(data);
       setSuccess(doneText);
+      setRowsLoading(true);
+      setRowsError("");
       await loadRows();
       onChanged();
     } catch {
@@ -103,6 +133,14 @@ function ManageModal({ complaint, api, adminId, onClose, onChanged, onViewTimeli
           <p className="tl-remarks">Remarks: {c.resolutionRemarks}</p>
         )}
 
+        {rowsLoading && <LoadingIndicator message="Loading complaint history..." />}
+        {rowsError && (
+          <div>
+            <p className="error" role="alert">{rowsError}</p>
+            <button type="button" onClick={retryRows}>Try again</button>
+          </div>
+        )}
+
         {!resolved && (
           <div className="action-box">
             <h3>1. {assigned ? "Reassign staff" : "Assign staff"}</h3>
@@ -116,7 +154,8 @@ function ManageModal({ complaint, api, adminId, onClose, onChanged, onViewTimeli
               disabled={busy}
               onClick={() => act("assign", { staffName: staff }, "Staff assigned.")}
             >
-              {assigned ? "Reassign" : "Assign"}
+              {busy && <span className="loading-spinner button-spinner" aria-hidden="true"></span>}
+              {busy ? "Updating..." : assigned ? "Reassign" : "Assign"}
             </button>
           </div>
         )}
@@ -134,7 +173,8 @@ function ManageModal({ complaint, api, adminId, onClose, onChanged, onViewTimeli
               disabled={busy}
               onClick={() => act("on-the-way", { message: note }, "Marked as on the way.")}
             >
-              Mark On the Way
+              {busy && <span className="loading-spinner button-spinner" aria-hidden="true"></span>}
+              {busy ? "Updating..." : "Mark On the Way"}
             </button>
           </div>
         )}
@@ -154,7 +194,8 @@ function ManageModal({ complaint, api, adminId, onClose, onChanged, onViewTimeli
               disabled={busy}
               onClick={() => act("resolve", { remarks }, "Complaint resolved.")}
             >
-              Mark Resolved
+              {busy && <span className="loading-spinner button-spinner" aria-hidden="true"></span>}
+              {busy ? "Updating..." : "Mark Resolved"}
             </button>
           </div>
         )}
@@ -171,8 +212,9 @@ function ManageModal({ complaint, api, adminId, onClose, onChanged, onViewTimeli
   );
 }
 
-function Admin({ user, api, onLogout }) {
+function Admin({ user, api, onLogout, loggingOut, logoutError, onSessionExpired }) {
   const [complaints, setComplaints] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("All");
@@ -180,23 +222,35 @@ function Admin({ user, api, onLogout }) {
   const [trackingFor, setTrackingFor] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
-      const res = await fetch(`${api}/admin?adminId=${user.id}`);
+      const res = await fetchWithTimeout(`${api}/admin?adminId=${user.id}`, { credentials: "include" });
+      if (res.status === 401) {
+        onSessionExpired();
+        return;
+      }
       if (!res.ok) {
         setError("Could not load complaints. Is this an admin account?");
         return;
       }
-      setError("");
       setComplaints(await res.json());
     } catch {
       setError("Cannot connect to the backend. Is Spring Boot running?");
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [api, user.id, onSessionExpired]);
 
   useEffect(() => {
-    load();
-  }, []);
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  const refresh = () => {
+    setLoading(true);
+    setError("");
+    void load();
+  };
 
   const total = complaints.length;
   const pendingCount = complaints.filter((c) => c.status === "Pending").length;
@@ -227,7 +281,9 @@ function Admin({ user, api, onLogout }) {
               <div className="menu-backdrop" onClick={() => setMenuOpen(false)}></div>
               <div className="menu">
                 <div className="menu-name">{user.name} (Admin)</div>
-                <button onClick={onLogout}>Logout</button>
+                <button onClick={onLogout} disabled={loggingOut}>
+                  {loggingOut ? "Signing out..." : "Logout"}
+                </button>
               </div>
             </>
           )}
@@ -270,13 +326,18 @@ function Admin({ user, api, onLogout }) {
           </select>
         </div>
 
-        {error && <p className="error">{error}</p>}
-        {!error && complaints.length === 0 && <p>No complaints yet.</p>}
-        {complaints.length > 0 && filtered.length === 0 && (
+        {logoutError && <p className="error" role="alert">{logoutError}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {loading && <LoadingIndicator message="Loading complaints..." />}
+        {error && (
+          <button type="button" onClick={refresh}>Try again</button>
+        )}
+        {!loading && !error && complaints.length === 0 && <p>No complaints yet.</p>}
+        {!loading && complaints.length > 0 && filtered.length === 0 && (
           <p className="muted">No matching complaints.</p>
         )}
 
-        {filtered.length > 0 && (
+        {!loading && filtered.length > 0 && (
           <div className="table-wrap">
             <table>
               <thead>
@@ -323,8 +384,9 @@ function Admin({ user, api, onLogout }) {
           api={api}
           adminId={user.id}
           onClose={() => setManaging(null)}
-          onChanged={load}
+          onChanged={refresh}
           onViewTimeline={(c) => setTrackingFor(c)}
+          onSessionExpired={onSessionExpired}
         />
       )}
 
@@ -334,6 +396,7 @@ function Admin({ user, api, onLogout }) {
           api={api}
           userId={user.id}
           onClose={() => setTrackingFor(null)}
+          onSessionExpired={onSessionExpired}
         />
       )}
     </div>

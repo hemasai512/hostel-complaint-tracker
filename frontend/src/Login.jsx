@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import HowItWorks from "./HowItWorks";
+import { fetchWithTimeout } from "./fetchWithTimeout";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const INDIAN_MOBILE_PATTERN = /^[6-9][0-9]{9}$/;
 
 const getStrength = (pw) => {
   if (!pw) return { level: 0, label: "" };
@@ -31,7 +34,7 @@ const EyeIcon = ({ open }) =>
     </svg>
   );
 
-function Login({ onLogin, skipIntro }) {
+function Login({ onLogin, initialMessage = "" }) {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({
     name: "",
@@ -41,12 +44,13 @@ function Login({ onLogin, skipIntro }) {
     password: "",
     confirm: "",
   });
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
-  const [started, setStarted] = useState(!!skipIntro);
+  const [message, setMessage] = useState(initialMessage);
+  const [isError, setIsError] = useState(!!initialMessage);
+  const [started, setStarted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useRef(false);
   const [showPw, setShowPw] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-
   const strength = getStrength(form.password);
 
   const handleChange = (e) => {
@@ -54,6 +58,7 @@ function Login({ onLogin, skipIntro }) {
   };
 
   const switchMode = (newMode) => {
+    if (submitLock.current) return;
     setMode(newMode);
     setMessage("");
     setIsError(false);
@@ -68,6 +73,7 @@ function Login({ onLogin, skipIntro }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitLock.current) return;
     setMessage("");
 
     if (mode === "login" && (!form.identifier.trim() || !form.password)) {
@@ -76,12 +82,39 @@ function Login({ onLogin, skipIntro }) {
       return;
     }
 
-    if (
-      mode === "signup" &&
-      (!form.name.trim() || (!form.email.trim() && !form.mobile.trim()))
-    ) {
+    if (mode === "signup" && !form.name.trim()) {
       setIsError(true);
-      setMessage("Enter your name and an email or mobile number.");
+      setMessage("Full name is required.");
+      return;
+    }
+
+    if (mode === "signup" && !form.email.trim()) {
+      setIsError(true);
+      setMessage("Email address is required.");
+      return;
+    }
+
+    if (mode === "signup" && !EMAIL_PATTERN.test(form.email.trim())) {
+      setIsError(true);
+      setMessage("Enter a valid email address.");
+      return;
+    }
+
+    if (mode === "signup" && !form.mobile.trim()) {
+      setIsError(true);
+      setMessage("Phone number is required.");
+      return;
+    }
+
+    if (mode === "signup" && !INDIAN_MOBILE_PATTERN.test(form.mobile.trim())) {
+      setIsError(true);
+      setMessage("Enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
+    if (mode === "signup" && !form.confirm) {
+      setIsError(true);
+      setMessage("Confirm your password.");
       return;
     }
 
@@ -101,14 +134,23 @@ function Login({ onLogin, skipIntro }) {
       login: { path: "/login", body: { identifier: form.identifier, password: form.password } },
       signup: {
         path: "/signup",
-        body: { name: form.name, email: form.email, mobile: form.mobile, password: form.password },
+        body: {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          mobile: form.mobile.trim(),
+          password: form.password,
+          confirmPassword: form.confirm,
+        },
       },
     };
     const request = endpoints[mode];
 
+    submitLock.current = true;
+    setIsSubmitting(true);
     try {
-      const res = await fetch(`${BASE}/api/auth${request.path}`, {
+      const res = await fetchWithTimeout(`${BASE}/api/auth${request.path}`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request.body),
       });
@@ -124,7 +166,10 @@ function Login({ onLogin, skipIntro }) {
 
       if (!res.ok) {
         setIsError(true);
-        setMessage(data.message || data.error || "Something went wrong.");
+        const validationMessage = Object.values(data).find(
+          (value) => typeof value === "string" && value.trim()
+        );
+        setMessage(data.message || data.error || validationMessage || "Something went wrong.");
         return;
       }
 
@@ -139,6 +184,9 @@ function Login({ onLogin, skipIntro }) {
     } catch {
       setIsError(true);
       setMessage("Cannot connect to the server. Please try again.");
+    } finally {
+      submitLock.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -172,20 +220,35 @@ function Login({ onLogin, skipIntro }) {
           </h2>
           <p className="auth-sub">
             {mode === "login"
-              ? "Log in to submit and track your complaints."
-              : "Sign up with an email or a mobile number."}
+              ? "Welcome Back! Login to Continue.."
+              : "Create an account with your name, email, and phone number."}
           </p>
 
           {mode === "signup" && (
             <>
-              <label>Name</label>
-              <input name="name" value={form.name} onChange={handleChange} />
+              <label>Full Name</label>
+              <input name="name" value={form.name} onChange={handleChange} required />
 
-              <label>Email (optional if you enter a mobile number)</label>
-              <input name="email" value={form.email} onChange={handleChange} />
+              <label>Email Address</label>
+              <input
+                name="email"
+                type="email"
+                value={form.email}
+                onChange={handleChange}
+                required
+              />
 
-              <label>Mobile Number (optional if you enter an email)</label>
-              <input name="mobile" value={form.mobile} onChange={handleChange} />
+              <label>Phone Number</label>
+              <input
+                name="mobile"
+                type="tel"
+                inputMode="numeric"
+                pattern="[6-9][0-9]{9}"
+                maxLength={10}
+                value={form.mobile}
+                onChange={handleChange}
+                required
+              />
             </>
           )}
 
@@ -205,6 +268,7 @@ function Login({ onLogin, skipIntro }) {
                   name="password"
                   value={form.password}
                   onChange={handleChange}
+                  required
                 />
                 <button
                   type="button"
@@ -237,6 +301,7 @@ function Login({ onLogin, skipIntro }) {
                   name="confirm"
                   value={form.confirm}
                   onChange={handleChange}
+                  required
                 />
                 <button
                   type="button"
@@ -257,33 +322,38 @@ function Login({ onLogin, skipIntro }) {
             </>
           )}
 
-          {message && <p className={isError ? "error" : "message"}>{message}</p>}
+          {message && (
+            <p className={isError ? "error" : "message"} role={isError ? "alert" : "status"}>
+              {message}
+            </p>
+          )}
 
-          <button type="submit" className="primary btn-full" style={{ marginTop: 18 }}>
-            {mode === "login"
-              ? "Login"
-              : "Create Account"}
+          <button type="submit" className="primary btn-full" style={{ marginTop: 18 }} disabled={isSubmitting}>
+            {isSubmitting && <span className="loading-spinner button-spinner" aria-hidden="true"></span>}
+            {isSubmitting
+              ? mode === "login" ? "Logging in..." : "Creating account..."
+              : mode === "login" ? "Login" : "Create Account"}
           </button>
 
           <div className="auth-links">
             {["login", "signup"].includes(mode) ? (
-              <button type="button" className="link-btn" onClick={() => setStarted(false)}>
+              <button type="button" className="link-btn" onClick={() => setStarted(false)} disabled={isSubmitting}>
                 ← Back
               </button>
             ) : (
-              <button type="button" className="link-btn" onClick={() => switchMode("login")}>
+              <button type="button" className="link-btn" onClick={() => switchMode("login")} disabled={isSubmitting}>
                 Back to Login
               </button>
             )}
             {mode === "login" && (
               <>
-                <button type="button" className="link-btn" onClick={() => switchMode("signup")}>
+                <button type="button" className="link-btn" onClick={() => switchMode("signup")} disabled={isSubmitting}>
                   New user? Sign Up
                 </button>
               </>
             )}
             {mode === "signup" && (
-              <button type="button" className="link-btn" onClick={() => switchMode("login")}>
+              <button type="button" className="link-btn" onClick={() => switchMode("login")} disabled={isSubmitting}>
                 Already have an account? Login
               </button>
             )}

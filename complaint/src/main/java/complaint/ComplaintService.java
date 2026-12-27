@@ -67,8 +67,8 @@ public class ComplaintService {
         return saved;
     }
 
-    // Student edit. The status is NOT changed here; only admin actions change it.
-    public Complaint update(Long id, Complaint updated) {
+    public Complaint update(Long id, Long adminId, Complaint updated) {
+        requireAdmin(adminId);
         Complaint existing = getById(id);
         existing.setStudentName(normalizeRequiredText(updated.getStudentName(), "Student name"));
         existing.setRoomNumber(normalizeRequiredText(updated.getRoomNumber(), "Room number"));
@@ -82,7 +82,8 @@ public class ComplaintService {
         return saved;
     }
 
-    public void delete(Long id) {
+    public void delete(Long id, Long adminId) {
+        requireAdmin(adminId);
         Complaint existing = getById(id);
         trackingRepository.deleteAll(trackingRepository.findByComplaintIdOrderByCreatedAtAsc(id));
         repository.delete(existing);

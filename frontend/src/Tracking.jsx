@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import LoadingIndicator from "./Loading";
+import { fetchWithTimeout } from "./fetchWithTimeout";
 import "./Tracking.css";
 
 const STAGES = [
@@ -15,15 +17,22 @@ const formatDateTime = (iso) => {
   return `${date} | ${time}`;
 };
 
-function Tracking({ complaint, api, userId, onClose }) {
+function Tracking({ complaint, api, userId, onClose, onSessionExpired = () => {} }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch(`${api}/${complaint.id}/tracking?userId=${userId}`);
+        const res = await fetchWithTimeout(`${api}/${complaint.id}/tracking?userId=${userId}`, {
+          credentials: "include",
+        });
+        if (res.status === 401) {
+          onSessionExpired();
+          return;
+        }
         if (!res.ok) {
           setError("Could not load tracking details.");
           return;
@@ -36,7 +45,7 @@ function Tracking({ complaint, api, userId, onClose }) {
       }
     };
     load();
-  }, [api, complaint.id, userId]);
+  }, [api, complaint.id, userId, attempt, onSessionExpired]);
 
   const byStage = {};
   rows.forEach((r) => {
@@ -67,8 +76,22 @@ function Tracking({ complaint, api, userId, onClose }) {
 
         <h3 className="track-title">Complaint Tracking</h3>
 
-        {loading && <p className="muted">Loading...</p>}
-        {error && <p className="error">{error}</p>}
+        {loading && <LoadingIndicator message="Loading tracking information..." />}
+        {error && (
+          <div>
+            <p className="error" role="alert">{error}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setError("");
+                setAttempt((value) => value + 1);
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        )}
 
         {!loading && !error && (
           <ol className="timeline">

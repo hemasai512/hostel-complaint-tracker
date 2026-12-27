@@ -67,16 +67,38 @@ class ComplaintServiceTest {
         update.setRoomNumber("  202  ");
         update.setCategory("  Electrical  ");
         update.setDescription("  Light not working  ");
+        User admin = new User();
+        admin.setEmail("admin@hostel.com");
+        admin.setRole("ADMIN");
 
         when(repository.findById(7L)).thenReturn(Optional.of(existing));
         when(repository.save(any(Complaint.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.findById(9L)).thenReturn(Optional.of(admin));
 
-        Complaint saved = service.update(7L, update);
+        Complaint saved = service.update(7L, 9L, update);
 
         assertEquals("Bob", saved.getStudentName());
         assertEquals("202", saved.getRoomNumber());
         assertEquals("Electrical", saved.getCategory());
         assertEquals("Light not working", saved.getDescription());
+    }
+
+    @Test
+    void updateRejectsNonAdmin() {
+        User student = new User();
+        student.setRole("STUDENT");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(student));
+
+        assertThrows(ForbiddenException.class, () -> service.update(7L, 2L, validComplaint()));
+    }
+
+    @Test
+    void deleteRejectsNonAdmin() {
+        User student = new User();
+        student.setRole("STUDENT");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(student));
+
+        assertThrows(ForbiddenException.class, () -> service.delete(7L, 2L));
     }
 
     @Test
