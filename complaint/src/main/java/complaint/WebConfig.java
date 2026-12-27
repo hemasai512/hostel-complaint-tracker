@@ -34,7 +34,10 @@ public class WebConfig implements WebMvcConfigurer {
     public CorsFilter apiCorsFilter() {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
-        cors.setAllowedOrigins(List.of(frontendOrigin));
+        cors.setAllowedOrigins(List.of(
+                frontendOrigin,
+                "https://frontend-xi-five-80.vercel.app",
+                "https://frontend-hcl-tech1.vercel.app"));
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("*"));
         cors.setAllowCredentials(true);
