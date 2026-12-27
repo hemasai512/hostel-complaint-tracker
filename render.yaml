@@ -4,7 +4,7 @@ services:
     runtime: docker
     rootDir: complaint
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /
+    healthCheckPath: /health/database
     envVars:
       - key: FRONTEND_URL
         value: https://frontend-xi-five-80.vercel.app
